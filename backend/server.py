@@ -766,7 +766,7 @@ async def generate_pdf_report():
                         </div>
                         <p><strong>Résumé:</strong> {r.summary}</p>
                         <div class="recommendations">
-                            <h4>💡 Recommandations:</h4>
+                            <h4>💡 REMANDATION IA:</h4>
                             <ul>
                                 {"".join([f"<li>{rec}</li>" for rec in r.recommendations])}
                             </ul>
