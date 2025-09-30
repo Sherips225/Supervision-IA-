@@ -366,15 +366,19 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                           <div className="flex items-center space-x-2">
                             {result.analysis_type === 'general' && (
                               <Button
-                                onClick={() => openChatGPTAnalysis(result)}
+                                onClick={() => {
+                                  toast({
+                                    title: "Guide Disponible",
+                                    description: "Voir les détails dans l'onglet AI Analysis",
+                                  });
+                                }}
                                 size="sm"
-                                className="relative overflow-hidden bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white text-xs px-3 py-1 h-7 font-medium shadow-md hover:shadow-lg transform hover:scale-110 transition-all duration-200 border-0 chatgpt-mini-button"
-                                data-testid="chatgpt-analysis-dashboard-btn"
+                                className="relative overflow-hidden bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white text-xs px-3 py-1 h-7 font-medium shadow-md hover:shadow-lg transform hover:scale-110 transition-all duration-200 border-0"
+                                data-testid="local-guide-dashboard-btn"
                               >
                                 <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/30 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-500"></div>
-                                <MessageSquare className="w-3 h-3 mr-1 relative z-10" />
-                                <span className="relative z-10">ChatGPT</span>
-                                <ExternalLink className="w-2 h-2 ml-1 relative z-10" />
+                                <FileText className="w-3 h-3 mr-1 relative z-10" />
+                                <span className="relative z-10">Guide</span>
                               </Button>
                             )}
                             <Badge className={getSeverityColor(result.severity)}>
