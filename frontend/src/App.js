@@ -528,6 +528,24 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
+                        {/* Serveurs impactés */}
+                        {result.server_ids && result.server_ids.length > 0 && (
+                          <div className="flex items-center space-x-2 mb-3">
+                            <Server className="w-4 h-4 text-orange-400" />
+                            <span className="text-sm text-gray-400">Serveur(s) impacté(s):</span>
+                            <div className="flex space-x-1">
+                              {result.server_ids.map((serverId, index) => {
+                                const server = servers.find(s => s.id === serverId);
+                                return (
+                                  <span key={serverId} className="px-2 py-1 bg-orange-900/30 text-orange-300 text-xs rounded-md border border-orange-600/30">
+                                    {server ? server.name : `Serveur ${index + 1}`}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        
                         <div>
                           <h4 className="font-medium mb-2">Résumé</h4>
                           <p className="text-gray-300">{result.summary}</p>
