@@ -181,6 +181,97 @@ class LocalAnalysisService:
             logging.error(f"Local Analysis failed: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Analyse locale échouée: {str(e)}")
     
+    def _get_patterns_for_type(self, analysis_type: str) -> List[Dict]:
+        """Récupérer les patterns selon le type d'analyse"""
+        if analysis_type == "security":
+            return self.security_patterns
+        elif analysis_type == "performance":
+            return self.performance_patterns
+        elif analysis_type == "troubleshooting":
+            return self.system_patterns
+        else:  # general
+            return self.security_patterns + self.performance_patterns + self.system_patterns
+    
+    def _generate_local_summary(self, findings: List[Dict], issue_types: Dict, analysis_type: str) -> str:
+        """Générer un résumé basé sur les résultats locaux"""
+        if not findings:
+            return f"Aucun problème détecté lors de l'analyse {analysis_type}. Système stable."
+        
+        total_issues = len(findings)
+        critical_count = len([f for f in findings if f["severity"] == "critical"])
+        high_count = len([f for f in findings if f["severity"] == "high"])
+        
+        summary = f"Analyse {analysis_type} terminée: {total_issues} problème(s) détecté(s)."
+        
+        if critical_count > 0:
+            summary += f" {critical_count} problème(s) critique(s) nécessitent une attention immédiate."
+        if high_count > 0:
+            summary += f" {high_count} problème(s) de haute priorité identifié(s)."
+        
+        # Ajouter les types de problèmes les plus fréquents
+        top_issues = sorted(issue_types.items(), key=lambda x: x[1], reverse=True)[:3]
+        if top_issues:
+            issue_names = {"auth_failure": "échecs d'authentification", "memory_issue": "problèmes mémoire", 
+                          "disk_space": "espace disque insuffisant", "service_failure": "défaillances de service"}
+            top_names = [issue_names.get(issue[0], issue[0]) for issue in top_issues]
+            summary += f" Principaux problèmes: {', '.join(top_names)}."
+        
+        return summary
+    
+    def _generate_local_recommendations(self, findings: List[Dict], issue_types: Dict, analysis_type: str) -> List[str]:
+        """Générer des recommandations basées sur les problèmes détectés"""
+        recommendations = []
+        
+        # Recommandations par type de problème
+        if "auth_failure" in issue_types:
+            recommendations.append("Vérifier les logs d'authentification et bloquer les IP suspectes")
+            recommendations.append("Renforcer la politique de mots de passe")
+        
+        if "memory_issue" in issue_types:
+            recommendations.append("Augmenter la mémoire RAM ou optimiser les processus gourmands")
+            recommendations.append("Redémarrer les services problématiques")
+        
+        if "disk_space" in issue_types:
+            recommendations.append("Nettoyer l'espace disque: logs anciens, fichiers temporaires")
+            recommendations.append("Configurer la rotation automatique des logs")
+        
+        if "service_failure" in issue_types:
+            recommendations.append("Redémarrer les services défaillants")
+            recommendations.append("Vérifier la configuration des services")
+        
+        if "security_threat" in issue_types:
+            recommendations.append("Scanner le système avec un antivirus mis à jour")
+            recommendations.append("Vérifier l'intégrité des fichiers système")
+        
+        if "network_issue" in issue_types:
+            recommendations.append("Vérifier la connectivité réseau et la configuration")
+            recommendations.append("Redémarrer les services réseau si nécessaire")
+        
+        # Recommandations générales si pas de problème spécifique
+        if not recommendations:
+            recommendations = [
+                "Maintenir les logs sous surveillance continue",
+                "Appliquer les mises à jour de sécurité système",
+                "Vérifier les sauvegardes régulièrement"
+            ]
+        
+        return recommendations
+    
+    def _get_immediate_actions(self, findings: List[Dict]) -> List[str]:
+        """Actions immédiates pour les problèmes critiques"""
+        actions = []
+        critical_findings = [f for f in findings if f["severity"] == "critical"]
+        
+        for finding in critical_findings:
+            if finding["type"] == "memory_issue":
+                actions.append("Redémarrer le serveur si la mémoire est critique")
+            elif finding["type"] == "security_threat":
+                actions.append("Isoler le serveur du réseau immédiatement")
+            elif finding["type"] == "system_crash":
+                actions.append("Vérifier l'intégrité du système de fichiers")
+        
+        return actions
+
     def _get_system_prompt(self, analysis_type: str) -> str:
         base_prompt = """You are an expert system administrator and cybersecurity analyst. 
         Analyze server logs and provide actionable insights and recommendations."""
