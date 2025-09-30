@@ -69,7 +69,8 @@ sudo ./install_agent_linux.sh
 L'interface utilise un **design sombre professionnel** avec :
 - Dashboard temps réel avec métriques essentielles
 - Gestion visuelle des serveurs avec statuts colorés  
-- Analyses IA avec niveaux de sévérité et recommandations
+- Analyses IA avec niveaux de sévérité et Recommandations IA
 - Navigation intuitive entre dashboard, serveurs et analyses
 - **🆕 Boutons ChatGPT intégrés** pour chaque analyse générale
+- **🆕 Génération de rapports PDF** avec design professionnel
 - **🆕 Ouverture automatique** de ChatGPT avec prompt structuré
