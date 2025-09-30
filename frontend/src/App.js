@@ -128,33 +128,6 @@ const Dashboard = () => {
     }
   };
 
-  // Generate HTML report
-  const generateReport = async () => {
-    try {
-      const response = await axios.get(`${API}/report`);
-      const blob = new Blob([response.data.html], { type: 'text/html' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `supervision-report-${new Date().toISOString().split('T')[0]}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-      
-      toast({
-        title: "Rapport HTML Généré",
-        description: "Le rapport HTML a été téléchargé",
-      });
-    } catch (error) {
-      toast({
-        title: "Erreur de Rapport",
-        description: "Échec de la génération du rapport HTML",
-        variant: "destructive"
-      });
-    }
-  };
-
   // Generate PDF report
   const generatePDFReport = async () => {
     try {
