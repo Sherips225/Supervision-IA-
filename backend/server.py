@@ -289,7 +289,7 @@ async def receive_agent_data(agent_data: AgentData, token: str = Depends(verify_
 @api_router.get("/agents/active")
 async def get_active_agents():
     """Get list of active agents"""
-    cutoff_time = datetime.now(timezone.utc).replace(minute=datetime.now().minute-5)  # 5 minutes ago
+    cutoff_time = datetime.now(timezone.utc) - timedelta(minutes=5)  # 5 minutes ago
     
     pipeline = [
         {"$match": {"timestamp": {"$gte": cutoff_time}}},
