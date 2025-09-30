@@ -98,88 +98,42 @@ class SystemStats(BaseModel):
     uptime_percentage: float
     last_analysis: Optional[datetime] = None
 
-# Local Analysis Service (Sans Internet)
-class LocalAnalysisService:
+# AI Analysis Service
+class AIAnalysisService:
     def __init__(self):
-        # Règles de détection locales
-        self.security_patterns = [
-            {"pattern": r"failed.*password|authentication.*failed|invalid.*login", "severity": "high", "type": "auth_failure"},
-            {"pattern": r"unauthorized|access.*denied|permission.*denied", "severity": "medium", "type": "access_denied"},
-            {"pattern": r"attack|intrusion|malware|virus", "severity": "critical", "type": "security_threat"},
-            {"pattern": r"ssh.*break.*in|brute.*force", "severity": "critical", "type": "brute_force"},
-        ]
-        
-        self.performance_patterns = [
-            {"pattern": r"out.*of.*memory|memory.*exhausted|oom.*killer", "severity": "critical", "type": "memory_issue"},
-            {"pattern": r"disk.*full|no.*space.*left|filesystem.*full", "severity": "high", "type": "disk_space"},
-            {"pattern": r"cpu.*high|load.*average.*high", "severity": "high", "type": "cpu_load"},
-            {"pattern": r"timeout|connection.*reset|network.*unreachable", "severity": "medium", "type": "network_issue"},
-        ]
-        
-        self.system_patterns = [
-            {"pattern": r"service.*failed|daemon.*crashed|process.*died", "severity": "high", "type": "service_failure"},
-            {"pattern": r"kernel.*panic|segmentation.*fault", "severity": "critical", "type": "system_crash"},
-            {"pattern": r"error.*starting|failed.*to.*start", "severity": "medium", "type": "startup_failure"},
-        ]
+        self.api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not self.api_key:
+            logging.warning("EMERGENT_LLM_KEY not found in environment variables")
     
     async def analyze_logs(self, logs_data: List[Dict], analysis_type: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Analyser les logs avec des règles locales prédéfinies"""
+        """Analyze logs using Claude Sonnet 4"""
+        if not self.api_key:
+            raise HTTPException(status_code=500, detail="AI service not configured")
+        
         try:
-            # Sélectionner les patterns selon le type d'analyse
-            patterns = self._get_patterns_for_type(analysis_type)
+            # Initialize LlmChat with Claude Sonnet 4
+            chat = LlmChat(
+                api_key=self.api_key,
+                session_id=f"analysis-{uuid.uuid4()}",
+                system_message=self._get_system_prompt(analysis_type)
+            ).with_model("anthropic", "claude-3-7-sonnet-20250219")
             
-            # Analyser les logs
-            findings = []
-            severity_counts = {"low": 0, "medium": 0, "high": 0, "critical": 0}
-            issue_types = {}
+            # Prepare logs for analysis
+            formatted_logs = self._format_logs_for_analysis(logs_data)
             
-            for log_entry in logs_data:
-                message = log_entry.get('message', '').lower()
-                level = log_entry.get('level', 'INFO')
-                
-                # Vérifier chaque pattern
-                for pattern_rule in patterns:
-                    import re
-                    if re.search(pattern_rule["pattern"], message, re.IGNORECASE):
-                        severity = pattern_rule["severity"]
-                        issue_type = pattern_rule["type"]
-                        
-                        findings.append({
-                            "message": log_entry.get('message', ''),
-                            "severity": severity,
-                            "type": issue_type,
-                            "timestamp": log_entry.get('timestamp'),
-                            "source": log_entry.get('source')
-                        })
-                        
-                        severity_counts[severity] += 1
-                        issue_types[issue_type] = issue_types.get(issue_type, 0) + 1
+            # Create analysis prompt
+            analysis_prompt = self._create_analysis_prompt(formatted_logs, analysis_type, custom_prompt)
             
-            # Déterminer la sévérité globale
-            overall_severity = "low"
-            if severity_counts["critical"] > 0:
-                overall_severity = "critical"
-            elif severity_counts["high"] > 0:
-                overall_severity = "high"
-            elif severity_counts["medium"] > 0:
-                overall_severity = "medium"
+            # Send to Claude
+            user_message = UserMessage(text=analysis_prompt)
+            response = await chat.send_message(user_message)
             
-            # Générer le résumé et les recommandations
-            summary = self._generate_local_summary(findings, issue_types, analysis_type)
-            recommendations = self._generate_local_recommendations(findings, issue_types, analysis_type)
-            
-            return {
-                "summary": summary,
-                "findings": [f["message"] for f in findings[:10]],  # Top 10
-                "recommendations": recommendations,
-                "severity": overall_severity,
-                "immediate_actions": self._get_immediate_actions(findings),
-                "details": f"Analyse locale effectuée sur {len(logs_data)} entrées de logs. {len(findings)} problèmes détectés."
-            }
+            # Parse response
+            return self._parse_analysis_response(response, analysis_type)
             
         except Exception as e:
-            logging.error(f"Local Analysis failed: {str(e)}")
-            raise HTTPException(status_code=500, detail=f"Analyse locale échouée: {str(e)}")
+            logging.error(f"AI Analysis failed: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
     
     def _get_patterns_for_type(self, analysis_type: str) -> List[Dict]:
         """Récupérer les patterns selon le type d'analyse"""
