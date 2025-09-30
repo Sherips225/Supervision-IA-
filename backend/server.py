@@ -360,8 +360,8 @@ Format your response as JSON with the following structure:
                 "details": response
             }
 
-# Initialize AI service
-ai_service = AIAnalysisService()
+# Initialize Local Analysis service (sans internet)
+ai_service = LocalAnalysisService()
 
 # API Endpoints
 
