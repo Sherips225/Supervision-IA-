@@ -277,7 +277,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
             {/* Stats Cards */}
             {stats && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                <Card className="bg-gray-800 border-gray-700">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center text-sm font-medium text-gray-400">
                       <Server className="w-4 h-4 mr-2" />
@@ -291,7 +291,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                   </CardContent>
                 </Card>
 
-                <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                <Card className="bg-gray-800 border-gray-700">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center text-sm font-medium text-gray-400">
                       <Activity className="w-4 h-4 mr-2" />
@@ -305,7 +305,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                   </CardContent>
                 </Card>
 
-                <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                <Card className="bg-gray-800 border-gray-700">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center text-sm font-medium text-gray-400">
                       <AlertTriangle className="w-4 h-4 mr-2" />
@@ -319,7 +319,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                   </CardContent>
                 </Card>
 
-                <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                <Card className="bg-gray-800 border-gray-700">
                   <CardHeader className="pb-2">
                     <CardTitle className="flex items-center text-sm font-medium text-gray-400">
                       <TrendingUp className="w-4 h-4 mr-2" />
