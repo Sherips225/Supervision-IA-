@@ -15,6 +15,11 @@ import aiofiles
 import psutil
 import asyncio
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+import io
+import base64
+from weasyprint import HTML, CSS
+from weasyprint.text.fonts import FontConfiguration
+from fastapi.responses import StreamingResponse
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
