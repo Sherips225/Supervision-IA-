@@ -51,14 +51,7 @@ const Dashboard = () => {
   const [analysisResults, setAnalysisResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [darkMode, setDarkMode] = useState(true);
   const { toast } = useToast();
-
-  // Toggle theme
-  const toggleTheme = () => {
-    setDarkMode(!darkMode);
-    document.documentElement.classList.toggle('light-mode', !darkMode);
-  };
 
   // Fetch system statistics
   const fetchStats = async () => {
