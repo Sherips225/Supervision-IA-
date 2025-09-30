@@ -487,6 +487,19 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                           {result.analysis_type} Analysis
                         </CardTitle>
                         <div className="flex items-center space-x-2">
+                          {result.analysis_type === 'general' && (
+                            <Button
+                              onClick={() => openChatGPTAnalysis(result)}
+                              size="sm"
+                              variant="outline"
+                              className="border-purple-600 text-purple-400 hover:bg-purple-600 hover:text-white"
+                              data-testid="chatgpt-analysis-btn"
+                            >
+                              <MessageSquare className="w-4 h-4 mr-1" />
+                              Appliquer avec ChatGPT
+                              <ExternalLink className="w-3 h-3 ml-1" />
+                            </Button>
+                          )}
                           <Badge className={getSeverityColor(result.severity)}>
                             {result.severity}
                           </Badge>
