@@ -764,6 +764,7 @@ async def generate_pdf_report():
                             <div class="analysis-title">🤖 Analyse {r.analysis_type.title()}</div>
                             <div class="severity-badge {r.severity}">{r.severity}</div>
                         </div>
+                        {''.join([f'<p style="margin-bottom: 10px;"><strong>🖥️ Serveur impacté:</strong> <span style="color: #dc3545; font-weight: bold;">{next((s.name for s in servers if s.id == sid), "Serveur inconnu")}</span> ({next((s.host for s in servers if s.id == sid), "IP inconnue")})</p>' for sid in r.server_ids]) if r.server_ids else '<p style="margin-bottom: 10px;"><strong>🖥️ Analyse:</strong> Globale (tous les serveurs)</p>'}
                         <p><strong>Résumé:</strong> {r.summary}</p>
                         <div class="recommendations">
                             <h4>💡 Recommandations IA:</h4>
