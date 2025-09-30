@@ -187,7 +187,7 @@ const Dashboard = () => {
             <div className="flex items-center space-x-4">
               <Monitor className="w-8 h-8 text-blue-400" />
               <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-                Server Supervision Platform
+                Plateforme de Supervision Intelligente
               </h1>
             </div>
             <div className="flex items-center space-x-4">
