@@ -119,7 +119,7 @@ const Dashboard = () => {
     }
   };
 
-  // Generate report
+  // Generate HTML report
   const generateReport = async () => {
     try {
       const response = await axios.get(`${API}/report`);
@@ -134,13 +134,43 @@ const Dashboard = () => {
       window.URL.revokeObjectURL(url);
       
       toast({
-        title: "Report Generated",
-        description: "HTML report has been downloaded",
+        title: "Rapport HTML Généré",
+        description: "Le rapport HTML a été téléchargé",
       });
     } catch (error) {
       toast({
-        title: "Report Failed",
-        description: "Failed to generate report",
+        title: "Erreur de Rapport",
+        description: "Échec de la génération du rapport HTML",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Generate PDF report
+  const generatePDFReport = async () => {
+    try {
+      const response = await axios.get(`${API}/report/pdf`, {
+        responseType: 'blob'
+      });
+      
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rapport-supervision-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Rapport PDF Généré",
+        description: "Le rapport PDF professionnel a été téléchargé",
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur de Rapport",
+        description: "Échec de la génération du rapport PDF",
         variant: "destructive"
       });
     }
