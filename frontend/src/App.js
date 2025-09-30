@@ -192,6 +192,15 @@ const Dashboard = () => {
 **Niveau de sévérité :** ${result.severity}
 **Date :** ${new Date(result.created_at).toLocaleString()}
 
+## 🖥️ Serveur(s) Impacté(s)
+${result.server_ids && result.server_ids.length > 0 ? 
+  result.server_ids.map(serverId => {
+    const server = servers.find(s => s.id === serverId);
+    return `- **${server ? server.name : 'Serveur inconnu'}** (${server ? server.host : 'IP inconnue'}) - OS: ${server ? server.os_type : 'inconnu'}`;
+  }).join('\n') 
+  : '- Analyse globale de tous les serveurs'
+}
+
 ## 🔍 Résumé des Problèmes Identifiés
 ${result.summary}
 
