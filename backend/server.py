@@ -505,9 +505,9 @@ async def generate_report():
 async def get_logs_for_analysis(server_ids: List[str], time_range: str) -> List[Dict]:
     """Get logs for analysis based on criteria"""
     time_filters = {
-        "last_hour": datetime.now(timezone.utc).replace(hour=datetime.now().hour-1),
-        "last_24h": datetime.now(timezone.utc).replace(hour=datetime.now().hour-24),
-        "last_week": datetime.now(timezone.utc).replace(day=datetime.now().day-7)
+        "last_hour": datetime.now(timezone.utc) - timedelta(hours=1),
+        "last_24h": datetime.now(timezone.utc) - timedelta(days=1),
+        "last_week": datetime.now(timezone.utc) - timedelta(weeks=1)
     }
     
     cutoff_time = time_filters.get(time_range, time_filters["last_hour"])
