@@ -352,9 +352,24 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                       <div key={result.id} className="p-4 bg-gray-900 rounded-lg border border-gray-700">
                         <div className="flex items-center justify-between mb-2">
                           <h4 className="font-medium capitalize">{result.analysis_type} Analysis</h4>
-                          <Badge className={getSeverityColor(result.severity)}>
-                            {result.severity}
-                          </Badge>
+                          <div className="flex items-center space-x-2">
+                            {result.analysis_type === 'general' && (
+                              <Button
+                                onClick={() => openChatGPTAnalysis(result)}
+                                size="sm"
+                                variant="outline"
+                                className="border-purple-600 text-purple-400 hover:bg-purple-600 hover:text-white text-xs px-2 py-1 h-6"
+                                data-testid="chatgpt-analysis-dashboard-btn"
+                              >
+                                <MessageSquare className="w-3 h-3 mr-1" />
+                                ChatGPT
+                                <ExternalLink className="w-2 h-2 ml-1" />
+                              </Button>
+                            )}
+                            <Badge className={getSeverityColor(result.severity)}>
+                              {result.severity}
+                            </Badge>
+                          </div>
                         </div>
                         <p className="text-gray-300 text-sm mb-2">{result.summary}</p>
                         <p className="text-xs text-gray-500">
