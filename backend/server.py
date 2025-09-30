@@ -225,7 +225,7 @@ ai_service = AIAnalysisService()
 
 @api_router.get("/")
 async def root():
-    return {"message": "Server Supervision Platform API", "status": "active"}
+    return {"message": "Plateforme de Supervision Intelligente API", "status": "active"}
 
 # Server Management Endpoints
 @api_router.post("/servers", response_model=Server)
