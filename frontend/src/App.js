@@ -295,15 +295,6 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                 <Download className="w-4 h-4 mr-2" />
                 Rapport PDF
               </Button>
-              <Button
-                onClick={generateReport}
-                variant="outline"
-                className="border-gray-600 hover:bg-gray-800"
-                data-testid="generate-html-report-btn"
-              >
-                <FileText className="w-4 h-4 mr-2" />
-                Rapport HTML
-              </Button>
             </div>
           </div>
         </div>
