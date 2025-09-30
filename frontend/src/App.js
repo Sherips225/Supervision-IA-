@@ -237,9 +237,9 @@ ${result.recommendations.map((rec, index) => `${index + 1}. ${rec}`).join('\n')}
 
 ## 🎯 Demande Spécifique
 
-Peux-tu m'aider à créer un plan d'action détaillé step-by-step pour implémenter ces recommandations de sécurité ? 
+Peux-tu m'aider à créer un plan d'action détaillé step-by-step pour implémenter ces REMANDATION IA de sécurité ? 
 
-Pour chaque recommandation, j'aimerais :
+Pour chaque REMANDATION IA, j'aimerais :
 - **Étapes détaillées** d'implémentation
 - **Commandes exactes** à exécuter (Linux/Windows selon le cas)
 - **Fichiers de configuration** à modifier
