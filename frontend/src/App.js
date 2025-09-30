@@ -248,7 +248,7 @@ Pour chaque recommandation, j'aimerais :
 - **Temps estimé** pour chaque tâche
 - **Risques potentiels** et précautions à prendre
 
-Merci de structurer le plan de manière claire et actionnable pour un administrateur système.`;
+Merci de structurer le plan de manière claire et actionnable pour un administrateur système selon ces REMANDATION IA.`;
 
     const encodedPrompt = encodeURIComponent(prompt);
     const chatgptUrl = `https://chat.openai.com/?q=${encodedPrompt}`;
