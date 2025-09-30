@@ -25,7 +25,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI(title="Server Supervision Platform", description="AI-Powered Server Monitoring & Analysis Platform")
+app = FastAPI(title="Plateforme de Supervision Intelligente", description="Plateforme de Monitoring et d'Analyse de Serveurs Alimentée par l'IA")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
