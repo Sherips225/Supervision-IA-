@@ -373,6 +373,26 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                             </Badge>
                           </div>
                         </div>
+                        {/* Serveurs impactés - Dashboard */}
+                        {result.server_ids && result.server_ids.length > 0 && (
+                          <div className="flex items-center space-x-1 mb-2">
+                            <Server className="w-3 h-3 text-orange-400" />
+                            <span className="text-xs text-gray-400">Impacte:</span>
+                            <div className="flex space-x-1">
+                              {result.server_ids.slice(0, 2).map((serverId, index) => {
+                                const server = servers.find(s => s.id === serverId);
+                                return (
+                                  <span key={serverId} className="px-1 py-0.5 bg-orange-900/20 text-orange-300 text-xs rounded border border-orange-600/20">
+                                    {server ? server.name : `S${index + 1}`}
+                                  </span>
+                                );
+                              })}
+                              {result.server_ids.length > 2 && (
+                                <span className="text-xs text-gray-500">+{result.server_ids.length - 2}</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                         <p className="text-gray-300 text-sm mb-2">{result.summary}</p>
                         <p className="text-xs text-gray-500">
                           {new Date(result.created_at).toLocaleString()}
