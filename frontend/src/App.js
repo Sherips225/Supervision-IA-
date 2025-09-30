@@ -267,16 +267,24 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                 data-testid="scan-servers-btn"
               >
                 {loading ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <Scan className="w-4 h-4 mr-2" />}
-                {loading ? 'Scanning...' : 'Scan Servers'}
+                {loading ? 'Analyse en cours...' : 'Scanner Serveurs'}
+              </Button>
+              <Button
+                onClick={generatePDFReport}
+                className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white font-medium shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
+                data-testid="generate-pdf-report-btn"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Rapport PDF
               </Button>
               <Button
                 onClick={generateReport}
                 variant="outline"
                 className="border-gray-600 hover:bg-gray-800"
-                data-testid="generate-report-btn"
+                data-testid="generate-html-report-btn"
               >
-                <Download className="w-4 h-4 mr-2" />
-                Generate Report
+                <FileText className="w-4 h-4 mr-2" />
+                Rapport HTML
               </Button>
             </div>
           </div>
