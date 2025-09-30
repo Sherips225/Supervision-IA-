@@ -311,7 +311,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
 
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-gray-800 border-gray-700">
+          <TabsList className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-gray-700">
               <Activity className="w-4 h-4 mr-2" />
               Dashboard
