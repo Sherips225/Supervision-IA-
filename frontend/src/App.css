@@ -311,6 +311,66 @@ select:focus {
   100% { transform: rotate(360deg); }
 }
 
+/* Enhanced ChatGPT Button Styles */
+.chatgpt-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.chatgpt-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.4),
+    transparent
+  );
+  transition: left 0.8s ease-in-out;
+}
+
+.chatgpt-button:hover::before {
+  left: 100%;
+}
+
+.chatgpt-mini-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.chatgpt-mini-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.5),
+    transparent
+  );
+  transition: left 0.6s ease-in-out;
+}
+
+.chatgpt-mini-button:hover::before {
+  left: 100%;
+}
+
+/* Glow effect for ChatGPT buttons */
+.chatgpt-button:hover {
+  box-shadow: 0 0 20px rgba(147, 51, 234, 0.6), 0 0 40px rgba(219, 39, 119, 0.4);
+}
+
+.chatgpt-mini-button:hover {
+  box-shadow: 0 0 15px rgba(147, 51, 234, 0.5), 0 0 25px rgba(219, 39, 119, 0.3);
+}
+
 /* Data visualization enhancements */
 .metric-card {
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
