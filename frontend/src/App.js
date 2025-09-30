@@ -589,7 +589,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                         
                         {result.recommendations && result.recommendations.length > 0 && (
                           <div>
-                            <h4 className="font-medium mb-2">Recommendations</h4>
+                            <h4 className="font-medium mb-2">REMANDATION IA</h4>
                             <ul className="space-y-1">
                               {result.recommendations.map((rec, index) => (
                                 <li key={index} className="text-gray-300 text-sm flex items-start">
