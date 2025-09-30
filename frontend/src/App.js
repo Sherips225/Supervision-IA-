@@ -529,7 +529,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                     <CardContent>
                       <div className="space-y-4">
                         <div>
-                          <h4 className="font-medium mb-2">Summary</h4>
+                          <h4 className="font-medium mb-2">Résumé</h4>
                           <p className="text-gray-300">{result.summary}</p>
                         </div>
                         
