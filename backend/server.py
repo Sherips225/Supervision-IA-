@@ -772,7 +772,7 @@ async def generate_pdf_report():
                             </ul>
                         </div>
                         <p style="margin-top: 15px; font-size: 12px; color: #6c757d;">
-                            📅 {datetime.fromisoformat(r.created_at.replace('Z', '+00:00')).strftime('%d/%m/%Y à %H:%M')}
+                            📅 {r.created_at.strftime('%d/%m/%Y à %H:%M') if hasattr(r.created_at, 'strftime') else r.created_at}
                         </p>
                     </div>
                 ''' for r in results])}
