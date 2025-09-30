@@ -70,3 +70,5 @@ L'interface utilise un **design sombre professionnel** avec :
 - Gestion visuelle des serveurs avec statuts colorés  
 - Analyses IA avec niveaux de sévérité et recommandations
 - Navigation intuitive entre dashboard, serveurs et analyses
+- **🆕 Boutons ChatGPT intégrés** pour chaque analyse générale
+- **🆕 Ouverture automatique** de ChatGPT avec prompt structuré
