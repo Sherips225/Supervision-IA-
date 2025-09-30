@@ -234,15 +234,6 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                onClick={toggleTheme}
-                variant="outline"
-                size="sm"
-                className="border-gray-600 hover:bg-gray-800 p-2"
-                data-testid="theme-toggle-btn"
-              >
-                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </Button>
-              <Button
                 onClick={triggerScan}
                 disabled={loading}
                 className="bg-blue-600 hover:bg-blue-700 text-white"
