@@ -183,52 +183,6 @@ const Dashboard = () => {
     return colors[status] || colors.inactive;
   };
 
-  // Function to open ChatGPT with structured analysis prompt
-  const openChatGPTAnalysis = (result) => {
-    const prompt = `# Analyse et Implémentation Step-by-Step des Recommandations de Sécurité
-
-## 📊 Contexte de l'Analyse
-**Type d'analyse :** ${result.analysis_type}
-**Niveau de sévérité :** ${result.severity}
-**Date :** ${new Date(result.created_at).toLocaleString()}
-
-## 🖥️ Serveur(s) Impacté(s)
-${result.server_ids && result.server_ids.length > 0 ? 
-  result.server_ids.map(serverId => {
-    const server = servers.find(s => s.id === serverId);
-    return `- **${server ? server.name : 'Serveur inconnu'}** (${server ? server.host : 'IP inconnue'}) - OS: ${server ? server.os_type : 'inconnu'}`;
-  }).join('\n') 
-  : '- Analyse globale de tous les serveurs'
-}
-
-## 🔍 Résumé des Problèmes Identifiés
-${result.summary}
-
-## 📋 Recommandations IA à Implémenter
-
-${result.recommendations.map((rec, index) => `${index + 1}. ${rec}`).join('\n')}
-
-## 🎯 Demande Spécifique
-
-Peux-tu m'aider à créer un plan d'action détaillé step-by-step pour implémenter ces Recommandations IA de sécurité ? 
-
-Pour chaque recommandation IA, j'aimerais :
-- **Étapes détaillées** d'implémentation
-- **Commandes exactes** à exécuter (Linux/Windows selon le cas)
-- **Fichiers de configuration** à modifier
-- **Tests de vérification** pour s'assurer que c'est bien appliqué
-- **Priorité d'exécution** (critique, important, optionnel)
-- **Temps estimé** pour chaque tâche
-- **Risques potentiels** et précautions à prendre
-
-Merci de structurer le plan de manière claire et actionnable pour un administrateur système selon ces Recommandations IA.`;
-
-    const encodedPrompt = encodeURIComponent(prompt);
-    const chatgptUrl = `https://chat.openai.com/?q=${encodedPrompt}`;
-    
-    window.open(chatgptUrl, '_blank');
-  };
-
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
       {/* Navigation Header */}
