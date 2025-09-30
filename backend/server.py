@@ -223,8 +223,8 @@ Format your response as JSON with the following structure:
                 "details": response
             }
 
-# Initialize Local Analysis service (sans internet)
-ai_service = LocalAnalysisService()
+# Initialize AI service
+ai_service = AIAnalysisService()
 
 # API Endpoints
 
