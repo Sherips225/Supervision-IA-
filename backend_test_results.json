@@ -1,0 +1,231 @@
+{
+  "timestamp": "2025-09-30T11:55:02.843787",
+  "total_tests": 10,
+  "passed_tests": 8,
+  "success_rate": 80.0,
+  "test_results": [
+    {
+      "test_name": "Root API",
+      "endpoint": "",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": {
+        "message": "Server Supervision Platform API",
+        "status": "active"
+      },
+      "error": null
+    },
+    {
+      "test_name": "System Stats",
+      "endpoint": "stats",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": {
+        "total_servers": 1,
+        "active_agents": 0,
+        "critical_alerts": 2,
+        "uptime_percentage": 100.0,
+        "last_analysis": "2025-09-30T11:51:07.858000"
+      },
+      "error": null
+    },
+    {
+      "test_name": "Create Server",
+      "endpoint": "servers",
+      "method": "POST",
+      "expected_status": 201,
+      "actual_status": 200,
+      "success": false,
+      "response_data": null,
+      "error": {
+        "name": "test-server-eca45872",
+        "host": "192.168.1.100",
+        "os_type": "linux",
+        "description": "Test server for API testing",
+        "tags": [],
+        "id": "4026e107-a77c-42b2-bf3f-5f16adec9d32",
+        "status": "inactive",
+        "last_seen": null,
+        "created_at": "2025-09-30T11:54:41.165887Z",
+        "updated_at": "2025-09-30T11:54:41.165891Z"
+      }
+    },
+    {
+      "test_name": "Get Servers",
+      "endpoint": "servers",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": [
+        {
+          "name": "Production Server 1",
+          "host": "192.168.1.100",
+          "os_type": "linux",
+          "description": "Main production web server",
+          "tags": [],
+          "id": "e751aa4a-465f-4dc4-9c59-3bb4848d112d",
+          "status": "active",
+          "last_seen": "2025-09-30T11:48:46.583000",
+          "created_at": "2025-09-30T11:48:28.466000",
+          "updated_at": "2025-09-30T11:48:46.593000"
+        },
+        {
+          "name": "test-server-eca45872",
+          "host": "192.168.1.100",
+          "os_type": "linux",
+          "description": "Test server for API testing",
+          "tags": [],
+          "id": "4026e107-a77c-42b2-bf3f-5f16adec9d32",
+          "status": "inactive",
+          "last_seen": null,
+          "created_at": "2025-09-30T11:54:41.165000",
+          "updated_at": "2025-09-30T11:54:41.165000"
+        }
+      ],
+      "error": null
+    },
+    {
+      "test_name": "Get Active Agents",
+      "endpoint": "agents/active",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": [],
+      "error": null
+    },
+    {
+      "test_name": "Submit Agent Data",
+      "endpoint": "agents/data",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": {
+        "status": "received",
+        "timestamp": "2025-09-30T11:54:41.317689+00:00"
+      },
+      "error": null
+    },
+    {
+      "test_name": "AI Log Analysis",
+      "endpoint": "analysis/logs",
+      "method": "POST",
+      "expected_status": 201,
+      "actual_status": 200,
+      "success": false,
+      "response_data": null,
+      "error": {
+        "id": "540d728b-fac1-4284-9d5d-d6c137c4e586",
+        "analysis_type": "security",
+        "server_ids": [],
+        "summary": "Analysis of server logs shows multiple security and operational issues, including a failed root login attempt, memory exhaustion, port conflict, and network performance concerns.",
+        "recommendations": [
+          "Implement SSH key-based authentication and disable root login",
+          "Configure fail2ban to prevent brute force attacks",
+          "Investigate memory usage patterns and optimize Apache configuration",
+          "Identify and resolve the conflicting service on port 80",
+          "Update network drivers and monitor network performance",
+          "Separate test and production logging environments"
+        ],
+        "severity": "high",
+        "created_at": "2025-09-30T11:54:51.468426Z"
+      }
+    },
+    {
+      "test_name": "Get Analysis Results",
+      "endpoint": "analysis/results",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": [
+        {
+          "id": "540d728b-fac1-4284-9d5d-d6c137c4e586",
+          "analysis_type": "security",
+          "server_ids": [],
+          "summary": "Analysis of server logs shows multiple security and operational issues, including a failed root login attempt, memory exhaustion, port conflict, and network performance concerns.",
+          "recommendations": [
+            "Implement SSH key-based authentication and disable root login",
+            "Configure fail2ban to prevent brute force attacks",
+            "Investigate memory usage patterns and optimize Apache configuration",
+            "Identify and resolve the conflicting service on port 80",
+            "Update network drivers and monitor network performance",
+            "Separate test and production logging environments"
+          ],
+          "severity": "high",
+          "created_at": "2025-09-30T11:54:51.468000"
+        },
+        {
+          "id": "54d750a1-5982-4200-ae95-4339fa516267",
+          "analysis_type": "general",
+          "server_ids": [
+            "e751aa4a-465f-4dc4-9c59-3bb4848d112d"
+          ],
+          "summary": "The server logs indicate multiple critical issues affecting Production Server 1, including memory exhaustion, port binding conflicts, potential SSH brute force attempts, and network driver issues that may impact performance.",
+          "recommendations": [
+            "Identify and resolve the service conflict on port 80",
+            "Implement SSH security measures: disable root login, use key-based authentication, and implement fail2ban",
+            "Increase server memory or optimize Apache configuration to reduce memory consumption",
+            "Update network drivers or apply vendor patches to address GRO implementation issues",
+            "Implement comprehensive monitoring for system resources, particularly memory usage",
+            "Configure log aggregation and alerting system for real-time detection of critical issues"
+          ],
+          "severity": "critical",
+          "created_at": "2025-09-30T11:51:07.858000"
+        },
+        {
+          "id": "d93bd622-4447-468a-bf1f-79a2694b367b",
+          "analysis_type": "security",
+          "server_ids": [],
+          "summary": "Analysis of the provided logs revealed several concerning issues including a potential SSH brute force attack targeting the root account, system resource exhaustion, and service port conflicts that could affect availability.",
+          "recommendations": [
+            "Implement SSH key-based authentication and disable password authentication",
+            "Disable direct root SSH login in /etc/ssh/sshd_config",
+            "Configure fail2ban to protect against brute force attacks",
+            "Increase server memory or optimize Apache configuration to prevent OOM issues",
+            "Implement proper resource monitoring and alerting",
+            "Resolve port conflict by identifying and managing services using port 80",
+            "Update network drivers to address GRO implementation issues"
+          ],
+          "severity": "high",
+          "created_at": "2025-09-30T11:50:50.608000"
+        }
+      ],
+      "error": null
+    },
+    {
+      "test_name": "Comprehensive Scan",
+      "endpoint": "scan",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": {
+        "status": "completed",
+        "servers_scanned": 2,
+        "logs_analyzed": 6,
+        "analysis_id": "a23ac5d1-cdb6-49ef-97ce-edf9b2a938f0"
+      },
+      "error": null
+    },
+    {
+      "test_name": "Generate Report",
+      "endpoint": "report",
+      "method": "GET",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response_data": {
+        "html": "\n        <!DOCTYPE html>\n        <html>\n        <head>\n            <title>Server Supervision Report</title>\n            <style>\n                body { font-family: Arial, sans-serif; margin: 20px; }\n                .header { background: #1a1a1a; color: white; padding: 20px; border-radius: 8px; }\n                .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }\n                .critical { background: #ffe6e6; }\n                .high { background: #fff3cd; }\n                .medium { background: #d4edda; }\n                .low { background: #f8f9fa; }\n            </style>\n        </head>\n        <body>\n            <div class=\"header\">\n                <h1>Server Supervision Platform Report</h1>\n                <p>Generated: 2025-09-30 11:55:02 UTC</p>\n            </div>\n            \n            <div class=\"section\">\n                <h2>System Overview</h2>\n                <p><strong>Total Servers:</strong> 2</p>\n                <p><strong>Active Agents:</strong> 1</p>\n                <p><strong>Critical Alerts:</strong> 4</p>\n                <p><strong>Uptime:</strong> 50.0%</p>\n            </div>\n            \n            <div class=\"section\">\n                <h2>Recent Analysis Results</h2>\n                <div class=\"section critical\"><h3>General Analysis</h3><p><strong>Summary:</strong> The server logs indicate multiple critical issues affecting Production Server 1, including a memory exhaustion problem, potential security breach attempts, and service configuration conflicts. The server appears to be under significant stress with both resource and security concerns.</p><p><strong>Severity:</strong> critical</p><ul><li>Implement proper SSH security measures: disable root login, use key-based authentication, and implement fail2ban</li><li>Investigate and resolve the port 80 conflict by identifying the conflicting service</li><li>Increase system memory or optimize the Apache configuration to reduce memory consumption</li><li>Update network drivers or adjust network settings to address TCP performance issues</li><li>Implement proper resource monitoring and alerting system</li><li>Segregate test and production logging environments</li></ul></div><div class=\"section high\"><h3>Security Analysis</h3><p><strong>Summary:</strong> Analysis of server logs shows multiple security and operational issues, including a failed root login attempt, memory exhaustion, port conflict, and network performance concerns.</p><p><strong>Severity:</strong> high</p><ul><li>Implement SSH key-based authentication and disable root login</li><li>Configure fail2ban to prevent brute force attacks</li><li>Investigate memory usage patterns and optimize Apache configuration</li><li>Identify and resolve the conflicting service on port 80</li><li>Update network drivers and monitor network performance</li><li>Separate test and production logging environments</li></ul></div><div class=\"section critical\"><h3>General Analysis</h3><p><strong>Summary:</strong> The server logs indicate multiple critical issues affecting Production Server 1, including memory exhaustion, port binding conflicts, potential SSH brute force attempts, and network driver issues that may impact performance.</p><p><strong>Severity:</strong> critical</p><ul><li>Identify and resolve the service conflict on port 80</li><li>Implement SSH security measures: disable root login, use key-based authentication, and implement fail2ban</li><li>Increase server memory or optimize Apache configuration to reduce memory consumption</li><li>Update network drivers or apply vendor patches to address GRO implementation issues</li><li>Implement comprehensive monitoring for system resources, particularly memory usage</li><li>Configure log aggregation and alerting system for real-time detection of critical issues</li></ul></div><div class=\"section high\"><h3>Security Analysis</h3><p><strong>Summary:</strong> Analysis of the provided logs revealed several concerning issues including a potential SSH brute force attack targeting the root account, system resource exhaustion, and service port conflicts that could affect availability.</p><p><strong>Severity:</strong> high</p><ul><li>Implement SSH key-based authentication and disable password authentication</li><li>Disable direct root SSH login in /etc/ssh/sshd_config</li><li>Configure fail2ban to protect against brute force attacks</li><li>Increase server memory or optimize Apache configuration to prevent OOM issues</li><li>Implement proper resource monitoring and alerting</li><li>Resolve port conflict by identifying and managing services using port 80</li><li>Update network drivers to address GRO implementation issues</li></ul></div>\n            </div>\n            \n            <div class=\"section\">\n                <h2>Server Status</h2>\n                <p><strong>Production Server 1</strong> (192.168.1.100): active</p><p><strong>test-server-eca45872</strong> (192.168.1.100): inactive</p>\n            </div>\n        </body>\n        </html>\n        ",
+        "generated_at": "2025-09-30T11:55:02.840828+00:00"
+      },
+      "error": null
+    }
+  ]
+}
