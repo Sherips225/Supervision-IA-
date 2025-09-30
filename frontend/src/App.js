@@ -357,13 +357,13 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
                               <Button
                                 onClick={() => openChatGPTAnalysis(result)}
                                 size="sm"
-                                variant="outline"
-                                className="border-purple-600 text-purple-400 hover:bg-purple-600 hover:text-white text-xs px-2 py-1 h-6"
+                                className="relative overflow-hidden bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white text-xs px-3 py-1 h-7 font-medium shadow-md hover:shadow-lg transform hover:scale-110 transition-all duration-200 border-0 chatgpt-mini-button"
                                 data-testid="chatgpt-analysis-dashboard-btn"
                               >
-                                <MessageSquare className="w-3 h-3 mr-1" />
-                                ChatGPT
-                                <ExternalLink className="w-2 h-2 ml-1" />
+                                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/30 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-500"></div>
+                                <MessageSquare className="w-3 h-3 mr-1 relative z-10" />
+                                <span className="relative z-10">ChatGPT</span>
+                                <ExternalLink className="w-2 h-2 ml-1 relative z-10" />
                               </Button>
                             )}
                             <Badge className={getSeverityColor(result.severity)}>
