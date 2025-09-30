@@ -16,9 +16,11 @@ Une plateforme complète de supervision de serveurs alimentée par l'IA, utilisa
 - **Analyse de sécurité** - Détection de menaces et vulnérabilités
 - **Analyse de performance** - Optimisation des ressources
 - **Troubleshooting** - Diagnostic automatique des problèmes
-- **Recommandations actionables** pour chaque problème détecté
+- **REMANDATION IA actionables** pour chaque problème détecté
 - **🆕 Intégration ChatGPT** - Bouton "Appliquer avec ChatGPT" pour chaque analyse générale
 - **🆕 Guides step-by-step** - Plans d'action détaillés avec commandes exactes
+- **🆕 Mode Clair/Sombre** - Toggle pour basculer entre thèmes
+- **🆕 Rapports PDF** - Génération automatique de rapports professionnels
 
 ### 📊 Monitoring Complet
 - Métriques système (CPU, RAM, Disque, Réseau)
