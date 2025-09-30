@@ -352,7 +352,6 @@ async def get_system_stats():
         total_servers = await db.servers.count_documents({})
         
         # Count active agents (last 5 minutes)
-        from datetime import timedelta
         cutoff_time = datetime.now(timezone.utc) - timedelta(minutes=5)
         active_agents = len(await db.agent_data.distinct("agent_id", {"timestamp": {"$gte": cutoff_time}}))
         
