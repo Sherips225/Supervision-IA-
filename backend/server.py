@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, BackgroundTasks
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timezone
+import json
+import aiofiles
+import psutil
+import asyncio
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -20,37 +25,510 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Server Supervision Platform", description="AI-Powered Server Monitoring & Analysis Platform")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Authentication
+security = HTTPBearer()
+AGENT_TOKEN = os.environ.get('AGENT_TOKEN', 'supervision-agent-token-2024')
 
-# Define Models
-class StatusCheck(BaseModel):
+async def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if credentials.credentials != AGENT_TOKEN:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return credentials.credentials
+
+# Pydantic Models
+class ServerBase(BaseModel):
+    name: str
+    host: str
+    os_type: str  # 'linux' or 'windows'
+    description: Optional[str] = ""
+    tags: List[str] = []
+
+class ServerCreate(ServerBase):
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+class Server(ServerBase):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    status: str = "inactive"  # active, inactive, error
+    last_seen: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class AgentData(BaseModel):
+    agent_id: str
+    server_name: str
+    hostname: str
+    os_info: Dict[str, Any]
+    metrics: Dict[str, Any]
+    logs: List[Dict[str, Any]]
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
+class LogAnalysisRequest(BaseModel):
+    server_ids: Optional[List[str]] = []
+    analysis_type: str = "security"  # security, performance, troubleshooting, general
+    time_range: str = "last_hour"  # last_hour, last_24h, last_week
+    custom_prompt: Optional[str] = None
+
+class AnalysisResult(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    analysis_type: str
+    server_ids: List[str]
+    summary: str
+    recommendations: List[str]
+    severity: str  # low, medium, high, critical
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class SystemStats(BaseModel):
+    total_servers: int
+    active_agents: int
+    critical_alerts: int
+    uptime_percentage: float
+    last_analysis: Optional[datetime] = None
+
+# AI Analysis Service
+class AIAnalysisService:
+    def __init__(self):
+        self.api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not self.api_key:
+            logging.warning("EMERGENT_LLM_KEY not found in environment variables")
+    
+    async def analyze_logs(self, logs_data: List[Dict], analysis_type: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
+        """Analyze logs using Claude Sonnet 4"""
+        if not self.api_key:
+            raise HTTPException(status_code=500, detail="AI service not configured")
+        
+        try:
+            # Initialize LlmChat with Claude Sonnet 4
+            chat = LlmChat(
+                api_key=self.api_key,
+                session_id=f"analysis-{uuid.uuid4()}",
+                system_message=self._get_system_prompt(analysis_type)
+            ).with_model("anthropic", "claude-3-7-sonnet-20250219")
+            
+            # Prepare logs for analysis
+            formatted_logs = self._format_logs_for_analysis(logs_data)
+            
+            # Create analysis prompt
+            analysis_prompt = self._create_analysis_prompt(formatted_logs, analysis_type, custom_prompt)
+            
+            # Send to Claude
+            user_message = UserMessage(text=analysis_prompt)
+            response = await chat.send_message(user_message)
+            
+            # Parse response
+            return self._parse_analysis_response(response, analysis_type)
+            
+        except Exception as e:
+            logging.error(f"AI Analysis failed: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+    
+    def _get_system_prompt(self, analysis_type: str) -> str:
+        base_prompt = """You are an expert system administrator and cybersecurity analyst. 
+        Analyze server logs and provide actionable insights and recommendations."""
+        
+        type_specific = {
+            "security": "Focus on security threats, vulnerabilities, and suspicious activities. Identify potential breaches, failed login attempts, and unauthorized access.",
+            "performance": "Focus on system performance issues, resource utilization, and optimization opportunities. Identify bottlenecks and efficiency improvements.",
+            "troubleshooting": "Focus on identifying errors, failures, and system issues. Provide root cause analysis and solution recommendations.",
+            "general": "Provide a comprehensive analysis covering security, performance, and system health aspects."
+        }
+        
+        return f"{base_prompt}\n\n{type_specific.get(analysis_type, type_specific['general'])}"
+    
+    def _format_logs_for_analysis(self, logs_data: List[Dict]) -> str:
+        """Format logs for AI analysis"""
+        formatted_lines = []
+        for log_entry in logs_data:
+            if isinstance(log_entry, dict):
+                timestamp = log_entry.get('timestamp', 'Unknown')
+                level = log_entry.get('level', 'INFO')
+                message = log_entry.get('message', str(log_entry))
+                server = log_entry.get('server_name', 'Unknown')
+                formatted_lines.append(f"[{timestamp}] [{server}] {level}: {message}")
+        
+        return "\n".join(formatted_lines[-100:])  # Limit to last 100 log entries
+    
+    def _create_analysis_prompt(self, formatted_logs: str, analysis_type: str, custom_prompt: Optional[str]) -> str:
+        base_prompt = f"""
+Analyze the following server logs for {analysis_type} insights:
+
+LOG DATA:
+{formatted_logs}
+
+Please provide:
+1. Summary of findings
+2. Critical issues identified
+3. Specific recommendations
+4. Severity assessment (low/medium/high/critical)
+5. Suggested immediate actions
+
+Format your response as JSON with the following structure:
+{{
+    "summary": "Brief overview of the analysis",
+    "findings": ["List of key findings"],
+    "recommendations": ["List of actionable recommendations"],
+    "severity": "low|medium|high|critical",
+    "immediate_actions": ["List of urgent actions needed"],
+    "details": "Detailed analysis explanation"
+}}
+"""
+        
+        if custom_prompt:
+            base_prompt += f"\n\nAdditional context: {custom_prompt}"
+        
+        return base_prompt
+    
+    def _parse_analysis_response(self, response: str, analysis_type: str) -> Dict[str, Any]:
+        """Parse and validate AI response"""
+        try:
+            # Try to extract JSON from response
+            import re
+            json_match = re.search(r'\{.*\}', response, re.DOTALL)
+            if json_match:
+                result = json.loads(json_match.group())
+            else:
+                # Fallback if no JSON found
+                result = {
+                    "summary": response[:500],
+                    "findings": ["Analysis completed"],
+                    "recommendations": ["Review the detailed analysis"],
+                    "severity": "medium",
+                    "immediate_actions": [],
+                    "details": response
+                }
+            
+            return result
+            
+        except Exception as e:
+            logging.error(f"Failed to parse AI response: {e}")
+            return {
+                "summary": "Analysis completed with parsing issues",
+                "findings": ["Raw response available in details"],
+                "recommendations": ["Manual review recommended"],
+                "severity": "medium",
+                "immediate_actions": [],
+                "details": response
+            }
+
+# Initialize AI service
+ai_service = AIAnalysisService()
+
+# API Endpoints
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Server Supervision Platform API", "status": "active"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+# Server Management Endpoints
+@api_router.post("/servers", response_model=Server)
+async def create_server(server: ServerCreate):
+    """Add a new server to monitor"""
+    server_dict = server.dict()
+    server_obj = Server(**server_dict)
+    
+    # Store server (exclude sensitive data from storage)
+    store_dict = server_obj.dict()
+    if 'password' in store_dict:
+        del store_dict['password']
+    
+    await db.servers.insert_one(store_dict)
+    return server_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+@api_router.get("/servers", response_model=List[Server])
+async def get_servers():
+    """Get all monitored servers"""
+    servers = await db.servers.find().to_list(length=None)
+    return [Server(**server) for server in servers]
+
+@api_router.get("/servers/{server_id}", response_model=Server)
+async def get_server(server_id: str):
+    """Get specific server details"""
+    server = await db.servers.find_one({"id": server_id})
+    if not server:
+        raise HTTPException(status_code=404, detail="Server not found")
+    return Server(**server)
+
+@api_router.delete("/servers/{server_id}")
+async def delete_server(server_id: str):
+    """Remove server from monitoring"""
+    result = await db.servers.delete_one({"id": server_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Server not found")
+    return {"message": "Server deleted successfully"}
+
+# Agent Data Endpoints
+@api_router.post("/agents/data")
+async def receive_agent_data(agent_data: AgentData, token: str = Depends(verify_token)):
+    """Receive data from monitoring agents"""
+    # Store agent data
+    agent_dict = agent_data.dict()
+    await db.agent_data.insert_one(agent_dict)
+    
+    # Update server status
+    await db.servers.update_one(
+        {"name": agent_data.server_name},
+        {
+            "$set": {
+                "status": "active",
+                "last_seen": agent_data.timestamp,
+                "updated_at": datetime.now(timezone.utc)
+            }
+        }
+    )
+    
+    return {"status": "received", "timestamp": agent_data.timestamp}
+
+@api_router.get("/agents/active")
+async def get_active_agents():
+    """Get list of active agents"""
+    cutoff_time = datetime.now(timezone.utc).replace(minute=datetime.now().minute-5)  # 5 minutes ago
+    
+    pipeline = [
+        {"$match": {"timestamp": {"$gte": cutoff_time}}},
+        {"$group": {
+            "_id": "$agent_id",
+            "server_name": {"$first": "$server_name"},
+            "hostname": {"$first": "$hostname"},
+            "last_seen": {"$max": "$timestamp"},
+            "os_info": {"$first": "$os_info"}
+        }}
+    ]
+    
+    agents = await db.agent_data.aggregate(pipeline).to_list(length=None)
+    return agents
+
+# Analysis Endpoints
+@api_router.post("/analysis/logs", response_model=AnalysisResult)
+async def analyze_logs(request: LogAnalysisRequest, background_tasks: BackgroundTasks):
+    """Analyze server logs using AI"""
+    try:
+        # Get logs based on request parameters
+        logs_data = await get_logs_for_analysis(request.server_ids, request.time_range)
+        
+        if not logs_data:
+            raise HTTPException(status_code=404, detail="No log data found for analysis")
+        
+        # Perform AI analysis
+        analysis_result = await ai_service.analyze_logs(logs_data, request.analysis_type, request.custom_prompt)
+        
+        # Create and store analysis result
+        result = AnalysisResult(
+            analysis_type=request.analysis_type,
+            server_ids=request.server_ids,
+            summary=analysis_result.get("summary", ""),
+            recommendations=analysis_result.get("recommendations", []),
+            severity=analysis_result.get("severity", "medium")
+        )
+        
+        # Store analysis result
+        await db.analysis_results.insert_one(result.dict())
+        
+        return result
+        
+    except Exception as e:
+        logging.error(f"Log analysis failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/analysis/results", response_model=List[AnalysisResult])
+async def get_analysis_results(limit: int = 10):
+    """Get recent analysis results"""
+    results = await db.analysis_results.find().sort("created_at", -1).limit(limit).to_list(length=None)
+    return [AnalysisResult(**result) for result in results]
+
+# Statistics and Dashboard Endpoints
+@api_router.get("/stats", response_model=SystemStats)
+async def get_system_stats():
+    """Get system statistics for dashboard"""
+    try:
+        # Count total servers
+        total_servers = await db.servers.count_documents({})
+        
+        # Count active agents (last 5 minutes)
+        cutoff_time = datetime.now(timezone.utc).replace(minute=datetime.now().minute-5)
+        active_agents = len(await db.agent_data.distinct("agent_id", {"timestamp": {"$gte": cutoff_time}}))
+        
+        # Count critical alerts (high/critical analysis results from last 24h)
+        day_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-24)
+        critical_alerts = await db.analysis_results.count_documents({
+            "severity": {"$in": ["high", "critical"]},
+            "created_at": {"$gte": day_ago}
+        })
+        
+        # Calculate uptime percentage (servers seen in last hour)
+        hour_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-1)
+        active_servers = await db.servers.count_documents({"last_seen": {"$gte": hour_ago}})
+        uptime_percentage = (active_servers / max(total_servers, 1)) * 100
+        
+        # Get last analysis time
+        last_analysis_doc = await db.analysis_results.find_one({}, sort=[("created_at", -1)])
+        last_analysis = last_analysis_doc["created_at"] if last_analysis_doc else None
+        
+        return SystemStats(
+            total_servers=total_servers,
+            active_agents=active_agents,
+            critical_alerts=critical_alerts,
+            uptime_percentage=round(uptime_percentage, 1),
+            last_analysis=last_analysis
+        )
+        
+    except Exception as e:
+        logging.error(f"Failed to get system stats: {e}")
+        return SystemStats(
+            total_servers=0,
+            active_agents=0,
+            critical_alerts=0,
+            uptime_percentage=0.0
+        )
+
+@api_router.get("/scan")
+async def scan_servers():
+    """Trigger comprehensive server scan and analysis"""
+    try:
+        # Get all servers
+        servers = await db.servers.find().to_list(length=None)
+        
+        # Get recent agent data for all servers
+        hour_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-1)
+        recent_data = await db.agent_data.find({"timestamp": {"$gte": hour_ago}}).to_list(length=None)
+        
+        # Prepare logs for analysis
+        logs_data = []
+        for data in recent_data:
+            for log_entry in data.get('logs', []):
+                log_entry['server_name'] = data['server_name']
+                logs_data.append(log_entry)
+        
+        if logs_data:
+            # Perform AI analysis
+            analysis_result = await ai_service.analyze_logs(logs_data, "general")
+            
+            # Store analysis result
+            result = AnalysisResult(
+                analysis_type="general",
+                server_ids=[s["id"] for s in servers],
+                summary=analysis_result.get("summary", ""),
+                recommendations=analysis_result.get("recommendations", []),
+                severity=analysis_result.get("severity", "medium")
+            )
+            
+            await db.analysis_results.insert_one(result.dict())
+            
+            return {
+                "status": "completed",
+                "servers_scanned": len(servers),
+                "logs_analyzed": len(logs_data),
+                "analysis_id": result.id
+            }
+        else:
+            return {
+                "status": "no_data",
+                "message": "No recent log data available for analysis"
+            }
+            
+    except Exception as e:
+        logging.error(f"Scan failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Scan failed: {str(e)}")
+
+# Report Generation
+@api_router.get("/report")
+async def generate_report():
+    """Generate comprehensive HTML report"""
+    try:
+        # Get system stats
+        stats = await get_system_stats()
+        
+        # Get recent analysis results
+        results = await get_analysis_results(limit=5)
+        
+        # Get servers
+        servers = await get_servers()
+        
+        # Generate HTML report
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Server Supervision Report</title>
+            <style>
+                body {{ font-family: Arial, sans-serif; margin: 20px; }}
+                .header {{ background: #1a1a1a; color: white; padding: 20px; border-radius: 8px; }}
+                .section {{ margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }}
+                .critical {{ background: #ffe6e6; }}
+                .high {{ background: #fff3cd; }}
+                .medium {{ background: #d4edda; }}
+                .low {{ background: #f8f9fa; }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>Server Supervision Platform Report</h1>
+                <p>Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}</p>
+            </div>
+            
+            <div class="section">
+                <h2>System Overview</h2>
+                <p><strong>Total Servers:</strong> {stats.total_servers}</p>
+                <p><strong>Active Agents:</strong> {stats.active_agents}</p>
+                <p><strong>Critical Alerts:</strong> {stats.critical_alerts}</p>
+                <p><strong>Uptime:</strong> {stats.uptime_percentage}%</p>
+            </div>
+            
+            <div class="section">
+                <h2>Recent Analysis Results</h2>
+                {"".join([f'<div class="section {r.severity}"><h3>{r.analysis_type.title()} Analysis</h3><p><strong>Summary:</strong> {r.summary}</p><p><strong>Severity:</strong> {r.severity}</p><ul>{"".join([f"<li>{rec}</li>" for rec in r.recommendations])}</ul></div>' for r in results])}
+            </div>
+            
+            <div class="section">
+                <h2>Server Status</h2>
+                {"".join([f'<p><strong>{s.name}</strong> ({s.host}): {s.status}</p>' for s in servers])}
+            </div>
+        </body>
+        </html>
+        """
+        
+        return {"html": html_content, "generated_at": datetime.now(timezone.utc)}
+        
+    except Exception as e:
+        logging.error(f"Report generation failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
+# Helper Functions
+async def get_logs_for_analysis(server_ids: List[str], time_range: str) -> List[Dict]:
+    """Get logs for analysis based on criteria"""
+    time_filters = {
+        "last_hour": datetime.now(timezone.utc).replace(hour=datetime.now().hour-1),
+        "last_24h": datetime.now(timezone.utc).replace(hour=datetime.now().hour-24),
+        "last_week": datetime.now(timezone.utc).replace(day=datetime.now().day-7)
+    }
+    
+    cutoff_time = time_filters.get(time_range, time_filters["last_hour"])
+    
+    query = {"timestamp": {"$gte": cutoff_time}}
+    if server_ids:
+        # Get server names for the provided IDs
+        servers = await db.servers.find({"id": {"$in": server_ids}}).to_list(length=None)
+        server_names = [s["name"] for s in servers]
+        if server_names:
+            query["server_name"] = {"$in": server_names}
+    
+    agent_data = await db.agent_data.find(query).to_list(length=None)
+    
+    logs_data = []
+    for data in agent_data:
+        for log_entry in data.get('logs', []):
+            log_entry['server_name'] = data['server_name']
+            log_entry['agent_id'] = data['agent_id']
+            logs_data.append(log_entry)
+    
+    return logs_data
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -73,3 +551,7 @@ logger = logging.getLogger(__name__)
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8001)

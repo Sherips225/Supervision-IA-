@@ -1,50 +1,774 @@
-import { useEffect } from "react";
-import "@/App.css";
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
+import "./App.css";
+
+// Components
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
+import { Button } from "./components/ui/button";
+import { Badge } from "./components/ui/badge";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./components/ui/dialog";
+import { Alert, AlertDescription } from "./components/ui/alert";
+import { Progress } from "./components/ui/progress";
+import { Separator } from "./components/ui/separator";
+import { useToast } from "./hooks/use-toast";
+import { Toaster } from "./components/ui/sonner";
+
+// Icons
+import { 
+  Server, 
+  Activity, 
+  AlertTriangle, 
+  CheckCircle, 
+  XCircle, 
+  Plus, 
+  Scan, 
+  Brain, 
+  FileText, 
+  Trash2,
+  Monitor,
+  Shield,
+  Zap,
+  TrendingUp,
+  RefreshCw,
+  Download
+} from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Main Dashboard Component
+const Dashboard = () => {
+  const [stats, setStats] = useState(null);
+  const [servers, setServers] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [analysisResults, setAnalysisResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const { toast } = useToast();
+
+  // Fetch system statistics
+  const fetchStats = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/stats`);
+      setStats(response.data);
+    } catch (error) {
+      console.error('Failed to fetch stats:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch system statistics",
+        variant: "destructive"
+      });
     }
   };
 
+  // Fetch servers
+  const fetchServers = async () => {
+    try {
+      const response = await axios.get(`${API}/servers`);
+      setServers(response.data);
+    } catch (error) {
+      console.error('Failed to fetch servers:', error);
+    }
+  };
+
+  // Fetch active agents
+  const fetchAgents = async () => {
+    try {
+      const response = await axios.get(`${API}/agents/active`);
+      setAgents(response.data);
+    } catch (error) {
+      console.error('Failed to fetch agents:', error);
+    }
+  };
+
+  // Fetch analysis results
+  const fetchAnalysisResults = async () => {
+    try {
+      const response = await axios.get(`${API}/analysis/results`);
+      setAnalysisResults(response.data);
+    } catch (error) {
+      console.error('Failed to fetch analysis results:', error);
+    }
+  };
+
+  // Trigger comprehensive scan
+  const triggerScan = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get(`${API}/scan`);
+      toast({
+        title: "Scan Completed",
+        description: `Scanned ${response.data.servers_scanned} servers, analyzed ${response.data.logs_analyzed} logs`,
+      });
+      await fetchAll();
+    } catch (error) {
+      toast({
+        title: "Scan Failed",
+        description: error.response?.data?.detail || "Failed to perform scan",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Generate report
+  const generateReport = async () => {
+    try {
+      const response = await axios.get(`${API}/report`);
+      const blob = new Blob([response.data.html], { type: 'text/html' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `supervision-report-${new Date().toISOString().split('T')[0]}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Report Generated",
+        description: "HTML report has been downloaded",
+      });
+    } catch (error) {
+      toast({
+        title: "Report Failed",
+        description: "Failed to generate report",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const fetchAll = async () => {
+    await Promise.all([
+      fetchStats(),
+      fetchServers(),
+      fetchAgents(),
+      fetchAnalysisResults()
+    ]);
+  };
+
   useEffect(() => {
-    helloWorldApi();
+    fetchAll();
+    const interval = setInterval(fetchAll, 30000); // Refresh every 30 seconds
+    return () => clearInterval(interval);
   }, []);
 
+  const getSeverityColor = (severity) => {
+    const colors = {
+      low: 'bg-green-900/20 text-green-400 border-green-400',
+      medium: 'bg-yellow-900/20 text-yellow-400 border-yellow-400',
+      high: 'bg-orange-900/20 text-orange-400 border-orange-400',
+      critical: 'bg-red-900/20 text-red-400 border-red-400'
+    };
+    return colors[severity] || colors.medium;
+  };
+
+  const getServerStatusColor = (status) => {
+    const colors = {
+      active: 'text-green-400',
+      inactive: 'text-gray-400',
+      error: 'text-red-400'
+    };
+    return colors[status] || colors.inactive;
+  };
+
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gray-900 text-gray-100">
+      {/* Navigation Header */}
+      <div className="border-b border-gray-800 bg-black/50 backdrop-blur-sm">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-4">
+              <Monitor className="w-8 h-8 text-blue-400" />
+              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                Server Supervision Platform
+              </h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                onClick={triggerScan}
+                disabled={loading}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                data-testid="scan-servers-btn"
+              >
+                {loading ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <Scan className="w-4 h-4 mr-2" />}
+                {loading ? 'Scanning...' : 'Scan Servers'}
+              </Button>
+              <Button
+                onClick={generateReport}
+                variant="outline"
+                className="border-gray-600 hover:bg-gray-800"
+                data-testid="generate-report-btn"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Generate Report
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="bg-gray-800 border-gray-700">
+            <TabsTrigger value="dashboard" className="data-[state=active]:bg-gray-700">
+              <Activity className="w-4 h-4 mr-2" />
+              Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="servers" className="data-[state=active]:bg-gray-700">
+              <Server className="w-4 h-4 mr-2" />
+              Servers
+            </TabsTrigger>
+            <TabsTrigger value="analysis" className="data-[state=active]:bg-gray-700">
+              <Brain className="w-4 h-4 mr-2" />
+              AI Analysis
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Dashboard Tab */}
+          <TabsContent value="dashboard" className="space-y-6">
+            {/* Stats Cards */}
+            {stats && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <Card className="bg-gray-800 border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center text-sm font-medium text-gray-400">
+                      <Server className="w-4 h-4 mr-2" />
+                      Total Servers
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-white" data-testid="total-servers-count">
+                      {stats.total_servers}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gray-800 border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center text-sm font-medium text-gray-400">
+                      <Activity className="w-4 h-4 mr-2" />
+                      Active Agents
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-green-400" data-testid="active-agents-count">
+                      {stats.active_agents}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gray-800 border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center text-sm font-medium text-gray-400">
+                      <AlertTriangle className="w-4 h-4 mr-2" />
+                      Critical Alerts
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-red-400" data-testid="critical-alerts-count">
+                      {stats.critical_alerts}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gray-800 border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="flex items-center text-sm font-medium text-gray-400">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      Uptime
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold text-blue-400" data-testid="uptime-percentage">
+                      {stats.uptime_percentage}%
+                    </div>
+                    <Progress 
+                      value={stats.uptime_percentage} 
+                      className="mt-2 bg-gray-700"
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* Recent Analysis Results */}
+            <Card className="bg-gray-800 border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Brain className="w-5 h-5 mr-2 text-purple-400" />
+                  Recent AI Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {analysisResults.length > 0 ? (
+                    analysisResults.slice(0, 3).map((result) => (
+                      <div key={result.id} className="p-4 bg-gray-900 rounded-lg border border-gray-700">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium capitalize">{result.analysis_type} Analysis</h4>
+                          <Badge className={getSeverityColor(result.severity)}>
+                            {result.severity}
+                          </Badge>
+                        </div>
+                        <p className="text-gray-300 text-sm mb-2">{result.summary}</p>
+                        <p className="text-xs text-gray-500">
+                          {new Date(result.created_at).toLocaleString()}
+                        </p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-gray-500 text-center py-8">No analysis results available</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Active Agents */}
+            <Card className="bg-gray-800 border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Activity className="w-5 h-5 mr-2 text-green-400" />
+                  Active Monitoring Agents
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {agents.map((agent) => (
+                    <div key={agent._id} className="p-4 bg-gray-900 rounded-lg border border-gray-700">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium">{agent.hostname}</h4>
+                        <CheckCircle className="w-4 h-4 text-green-400" />
+                      </div>
+                      <p className="text-sm text-gray-400">{agent.server_name}</p>
+                      <p className="text-xs text-gray-500">
+                        Last seen: {new Date(agent.last_seen).toLocaleString()}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Servers Tab */}
+          <TabsContent value="servers" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold">Server Management</h2>
+              <AddServerDialog onServerAdded={fetchServers} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+              {servers.map((server) => (
+                <Card key={server.id} className="bg-gray-800 border-gray-700">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center">
+                        <Server className="w-5 h-5 mr-2" />
+                        {server.name}
+                      </CardTitle>
+                      <Badge className={getServerStatusColor(server.status)}>
+                        {server.status}
+                      </Badge>
+                    </div>
+                    <CardDescription>{server.host}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">OS:</span>
+                        <span>{server.os_type}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Last Seen:</span>
+                        <span>
+                          {server.last_seen 
+                            ? new Date(server.last_seen).toLocaleString()
+                            : 'Never'
+                          }
+                        </span>
+                      </div>
+                      {server.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {server.tags.map((tag) => (
+                            <Badge key={tag} variant="outline" className="text-xs">
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Analysis Tab */}
+          <TabsContent value="analysis" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold">AI-Powered Analysis</h2>
+              <AnalysisDialog onAnalysisCompleted={fetchAnalysisResults} servers={servers} />
+            </div>
+
+            <div className="space-y-4">
+              {analysisResults.map((result) => (
+                <Card key={result.id} className="bg-gray-800 border-gray-700">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center capitalize">
+                        <Brain className="w-5 h-5 mr-2 text-purple-400" />
+                        {result.analysis_type} Analysis
+                      </CardTitle>
+                      <div className="flex items-center space-x-2">
+                        <Badge className={getSeverityColor(result.severity)}>
+                          {result.severity}
+                        </Badge>
+                        <span className="text-sm text-gray-500">
+                          {new Date(result.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="font-medium mb-2">Summary</h4>
+                        <p className="text-gray-300">{result.summary}</p>
+                      </div>
+                      
+                      {result.recommendations.length > 0 && (
+                        <div>
+                          <h4 className="font-medium mb-2">Recommendations</h4>
+                          <ul className="space-y-1">
+                            {result.recommendations.map((rec, index) => (
+                              <li key={index} className="text-gray-300 text-sm flex items-start">
+                                <CheckCircle className="w-3 h-3 mr-2 mt-0.5 text-green-400 flex-shrink-0" />
+                                {rec}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <Toaster />
     </div>
   );
 };
 
+// Add Server Dialog Component
+const AddServerDialog = ({ onServerAdded }) => {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    host: '',
+    os_type: 'linux',
+    description: '',
+    username: '',
+    password: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      await axios.post(`${API}/servers`, formData);
+      toast({
+        title: "Server Added",
+        description: `${formData.name} has been added successfully`,
+      });
+      setOpen(false);
+      setFormData({
+        name: '',
+        host: '',
+        os_type: 'linux',
+        description: '',
+        username: '',
+        password: ''
+      });
+      onServerAdded();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error.response?.data?.detail || "Failed to add server",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="bg-blue-600 hover:bg-blue-700" data-testid="add-server-btn">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Server
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="bg-gray-800 border-gray-700 text-white">
+        <DialogHeader>
+          <DialogTitle>Add New Server</DialogTitle>
+          <DialogDescription className="text-gray-400">
+            Add a server to your monitoring network
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="name">Server Name</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                className="bg-gray-700 border-gray-600"
+                required
+                data-testid="server-name-input"
+              />
+            </div>
+            <div>
+              <Label htmlFor="host">Host/IP Address</Label>
+              <Input
+                id="host"
+                value={formData.host}
+                onChange={(e) => setFormData(prev => ({ ...prev, host: e.target.value }))}
+                className="bg-gray-700 border-gray-600"
+                required
+                data-testid="server-host-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="os_type">Operating System</Label>
+            <Select
+              value={formData.os_type}
+              onValueChange={(value) => setFormData(prev => ({ ...prev, os_type: value }))}
+            >
+              <SelectTrigger className="bg-gray-700 border-gray-600">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-gray-700 border-gray-600">
+                <SelectItem value="linux">Linux</SelectItem>
+                <SelectItem value="windows">Windows</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="description">Description (Optional)</Label>
+            <Input
+              id="description"
+              value={formData.description}
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              className="bg-gray-700 border-gray-600"
+              data-testid="server-description-input"
+            />
+          </div>
+
+          <Separator className="bg-gray-700" />
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="username">Username (Optional)</Label>
+              <Input
+                id="username"
+                value={formData.username}
+                onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                className="bg-gray-700 border-gray-600"
+                data-testid="server-username-input"
+              />
+            </div>
+            <div>
+              <Label htmlFor="password">Password (Optional)</Label>
+              <Input
+                id="password"
+                type="password"
+                value={formData.password}
+                onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                className="bg-gray-700 border-gray-600"
+                data-testid="server-password-input"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="border-gray-600 hover:bg-gray-700"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="bg-blue-600 hover:bg-blue-700"
+              data-testid="add-server-submit-btn"
+            >
+              {loading ? 'Adding...' : 'Add Server'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Analysis Dialog Component
+const AnalysisDialog = ({ onAnalysisCompleted, servers }) => {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    server_ids: [],
+    analysis_type: 'security',
+    time_range: 'last_hour',
+    custom_prompt: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const response = await axios.post(`${API}/analysis/logs`, formData);
+      toast({
+        title: "Analysis Completed",
+        description: `AI analysis completed with ${response.data.severity} severity`,
+      });
+      setOpen(false);
+      setFormData({
+        server_ids: [],
+        analysis_type: 'security',
+        time_range: 'last_hour',
+        custom_prompt: ''
+      });
+      onAnalysisCompleted();
+    } catch (error) {
+      toast({
+        title: "Analysis Failed",
+        description: error.response?.data?.detail || "Failed to perform analysis",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="bg-purple-600 hover:bg-purple-700" data-testid="start-analysis-btn">
+          <Brain className="w-4 h-4 mr-2" />
+          Start Analysis
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="bg-gray-800 border-gray-700 text-white max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>AI Log Analysis</DialogTitle>
+          <DialogDescription className="text-gray-400">
+            Analyze server logs using Claude Sonnet 4 AI
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="analysis_type">Analysis Type</Label>
+              <Select
+                value={formData.analysis_type}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, analysis_type: value }))}
+              >
+                <SelectTrigger className="bg-gray-700 border-gray-600">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-700 border-gray-600">
+                  <SelectItem value="security">Security Analysis</SelectItem>
+                  <SelectItem value="performance">Performance Analysis</SelectItem>
+                  <SelectItem value="troubleshooting">Troubleshooting</SelectItem>
+                  <SelectItem value="general">General Analysis</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="time_range">Time Range</Label>
+              <Select
+                value={formData.time_range}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, time_range: value }))}
+              >
+                <SelectTrigger className="bg-gray-700 border-gray-600">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-700 border-gray-600">
+                  <SelectItem value="last_hour">Last Hour</SelectItem>
+                  <SelectItem value="last_24h">Last 24 Hours</SelectItem>
+                  <SelectItem value="last_week">Last Week</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="custom_prompt">Custom Analysis Prompt (Optional)</Label>
+            <Input
+              id="custom_prompt"
+              value={formData.custom_prompt}
+              onChange={(e) => setFormData(prev => ({ ...prev, custom_prompt: e.target.value }))}
+              className="bg-gray-700 border-gray-600"
+              placeholder="Additional context for AI analysis..."
+              data-testid="analysis-custom-prompt-input"
+            />
+          </div>
+
+          <div className="flex justify-end space-x-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="border-gray-600 hover:bg-gray-700"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="bg-purple-600 hover:bg-purple-700"
+              data-testid="start-analysis-submit-btn"
+            >
+              {loading ? 'Analyzing...' : 'Start Analysis'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Main App Component
 function App() {
   return (
     <div className="App">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<Dashboard />} />
         </Routes>
       </BrowserRouter>
     </div>
