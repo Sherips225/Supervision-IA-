@@ -312,15 +312,15 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
       <div className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <TabsTrigger value="dashboard" className="data-[state=active]:bg-gray-700">
+            <TabsTrigger value="dashboard" className={`${darkMode ? 'data-[state=active]:bg-gray-700' : 'data-[state=active]:bg-gray-100'}`}>
               <Activity className="w-4 h-4 mr-2" />
               Dashboard
             </TabsTrigger>
-            <TabsTrigger value="servers" className="data-[state=active]:bg-gray-700">
+            <TabsTrigger value="servers" className={`${darkMode ? 'data-[state=active]:bg-gray-700' : 'data-[state=active]:bg-gray-100'}`}>
               <Server className="w-4 h-4 mr-2" />
               Servers
             </TabsTrigger>
-            <TabsTrigger value="analysis" className="data-[state=active]:bg-gray-700">
+            <TabsTrigger value="analysis" className={`${darkMode ? 'data-[state=active]:bg-gray-700' : 'data-[state=active]:bg-gray-100'}`}>
               <Brain className="w-4 h-4 mr-2" />
               AI Analysis
             </TabsTrigger>
