@@ -358,109 +358,131 @@ const Dashboard = () => {
           </TabsContent>
 
           {/* Servers Tab */}
-          <TabsContent value="servers" className="space-y-6">
+          <TabsContent value="servers" className="space-y-6" data-testid="servers-tab-content">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold">Server Management</h2>
               <AddServerDialog onServerAdded={fetchServers} />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-              {servers.map((server) => (
-                <Card key={server.id} className="bg-gray-800 border-gray-700">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center">
-                        <Server className="w-5 h-5 mr-2" />
-                        {server.name}
-                      </CardTitle>
-                      <Badge className={getServerStatusColor(server.status)}>
-                        {server.status}
-                      </Badge>
-                    </div>
-                    <CardDescription>{server.host}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">OS:</span>
-                        <span>{server.os_type}</span>
+            {servers.length === 0 ? (
+              <Card className="bg-gray-800 border-gray-700">
+                <CardContent className="text-center py-12">
+                  <Server className="w-16 h-16 mx-auto text-gray-600 mb-4" />
+                  <h3 className="text-xl font-semibold text-gray-300 mb-2">No Servers Added</h3>
+                  <p className="text-gray-500 mb-4">Start monitoring your infrastructure by adding your first server</p>
+                  <AddServerDialog onServerAdded={fetchServers} />
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                {servers.map((server) => (
+                  <Card key={server.id} className="bg-gray-800 border-gray-700">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="flex items-center">
+                          <Server className="w-5 h-5 mr-2" />
+                          {server.name}
+                        </CardTitle>
+                        <Badge className={getServerStatusColor(server.status)}>
+                          {server.status}
+                        </Badge>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-400">Last Seen:</span>
-                        <span>
-                          {server.last_seen 
-                            ? new Date(server.last_seen).toLocaleString()
-                            : 'Never'
-                          }
-                        </span>
-                      </div>
-                      {server.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {server.tags.map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
+                      <CardDescription>{server.host}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">OS:</span>
+                          <span>{server.os_type}</span>
                         </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">Last Seen:</span>
+                          <span>
+                            {server.last_seen 
+                              ? new Date(server.last_seen).toLocaleString()
+                              : 'Never'
+                            }
+                          </span>
+                        </div>
+                        {server.tags && server.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {server.tags.map((tag) => (
+                              <Badge key={tag} variant="outline" className="text-xs">
+                                {tag}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* Analysis Tab */}
-          <TabsContent value="analysis" className="space-y-6">
+          <TabsContent value="analysis" className="space-y-6" data-testid="analysis-tab-content">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold">AI-Powered Analysis</h2>
               <AnalysisDialog onAnalysisCompleted={fetchAnalysisResults} servers={servers} />
             </div>
 
-            <div className="space-y-4">
-              {analysisResults.map((result) => (
-                <Card key={result.id} className="bg-gray-800 border-gray-700">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center capitalize">
-                        <Brain className="w-5 h-5 mr-2 text-purple-400" />
-                        {result.analysis_type} Analysis
-                      </CardTitle>
-                      <div className="flex items-center space-x-2">
-                        <Badge className={getSeverityColor(result.severity)}>
-                          {result.severity}
-                        </Badge>
-                        <span className="text-sm text-gray-500">
-                          {new Date(result.created_at).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="font-medium mb-2">Summary</h4>
-                        <p className="text-gray-300">{result.summary}</p>
-                      </div>
-                      
-                      {result.recommendations.length > 0 && (
-                        <div>
-                          <h4 className="font-medium mb-2">Recommendations</h4>
-                          <ul className="space-y-1">
-                            {result.recommendations.map((rec, index) => (
-                              <li key={index} className="text-gray-300 text-sm flex items-start">
-                                <CheckCircle className="w-3 h-3 mr-2 mt-0.5 text-green-400 flex-shrink-0" />
-                                {rec}
-                              </li>
-                            ))}
-                          </ul>
+            {analysisResults.length === 0 ? (
+              <Card className="bg-gray-800 border-gray-700">
+                <CardContent className="text-center py-12">
+                  <Brain className="w-16 h-16 mx-auto text-purple-600 mb-4" />
+                  <h3 className="text-xl font-semibold text-gray-300 mb-2">No Analysis Results</h3>
+                  <p className="text-gray-500 mb-4">Start your first AI-powered log analysis to identify security threats and performance issues</p>
+                  <AnalysisDialog onAnalysisCompleted={fetchAnalysisResults} servers={servers} />
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {analysisResults.map((result) => (
+                  <Card key={result.id} className="bg-gray-800 border-gray-700">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="flex items-center capitalize">
+                          <Brain className="w-5 h-5 mr-2 text-purple-400" />
+                          {result.analysis_type} Analysis
+                        </CardTitle>
+                        <div className="flex items-center space-x-2">
+                          <Badge className={getSeverityColor(result.severity)}>
+                            {result.severity}
+                          </Badge>
+                          <span className="text-sm text-gray-500">
+                            {new Date(result.created_at).toLocaleString()}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <h4 className="font-medium mb-2">Summary</h4>
+                          <p className="text-gray-300">{result.summary}</p>
+                        </div>
+                        
+                        {result.recommendations && result.recommendations.length > 0 && (
+                          <div>
+                            <h4 className="font-medium mb-2">Recommendations</h4>
+                            <ul className="space-y-1">
+                              {result.recommendations.map((rec, index) => (
+                                <li key={index} className="text-gray-300 text-sm flex items-start">
+                                  <CheckCircle className="w-3 h-3 mr-2 mt-0.5 text-green-400 flex-shrink-0" />
+                                  {rec}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </div>
