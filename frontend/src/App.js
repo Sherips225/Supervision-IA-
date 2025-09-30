@@ -223,7 +223,7 @@ Merci de structurer le plan de manière claire et actionnable pour un administra
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
       {/* Navigation Header */}
-      <div className={`border-b backdrop-blur-sm ${darkMode ? 'border-gray-800 bg-black/50' : 'border-gray-200 bg-white/80'}`}>
+      <div className="border-b border-gray-800 bg-black/50 backdrop-blur-sm">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
