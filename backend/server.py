@@ -461,7 +461,7 @@ async def generate_report():
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Server Supervision Report</title>
+            <title>Plateforme de Supervision Intelligente - Rapport</title>
             <style>
                 body {{ font-family: Arial, sans-serif; margin: 20px; }}
                 .header {{ background: #1a1a1a; color: white; padding: 20px; border-radius: 8px; }}
@@ -474,25 +474,25 @@ async def generate_report():
         </head>
         <body>
             <div class="header">
-                <h1>Server Supervision Platform Report</h1>
-                <p>Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}</p>
+                <h1>Plateforme de Supervision Intelligente - Rapport</h1>
+                <p>Généré le: {datetime.now(timezone.utc).strftime('%d/%m/%Y à %H:%M:%S UTC')}</p>
             </div>
             
             <div class="section">
-                <h2>System Overview</h2>
-                <p><strong>Total Servers:</strong> {stats.total_servers}</p>
-                <p><strong>Active Agents:</strong> {stats.active_agents}</p>
-                <p><strong>Critical Alerts:</strong> {stats.critical_alerts}</p>
-                <p><strong>Uptime:</strong> {stats.uptime_percentage}%</p>
+                <h2>Vue d'ensemble du système</h2>
+                <p><strong>Total Serveurs:</strong> {stats.total_servers}</p>
+                <p><strong>Agents Actifs:</strong> {stats.active_agents}</p>
+                <p><strong>Alertes Critiques:</strong> {stats.critical_alerts}</p>
+                <p><strong>Temps de fonctionnement:</strong> {stats.uptime_percentage}%</p>
             </div>
             
             <div class="section">
-                <h2>Recent Analysis Results</h2>
-                {"".join([f'<div class="section {r.severity}"><h3>{r.analysis_type.title()} Analysis</h3><p><strong>Summary:</strong> {r.summary}</p><p><strong>Severity:</strong> {r.severity}</p><ul>{"".join([f"<li>{rec}</li>" for rec in r.recommendations])}</ul></div>' for r in results])}
+                <h2>Résultats d'analyses récentes</h2>
+                {"".join([f'<div class="section {r.severity}"><h3>Analyse {r.analysis_type.title()}</h3><p><strong>Résumé:</strong> {r.summary}</p><p><strong>Sévérité:</strong> {r.severity}</p><ul>{"".join([f"<li>{rec}</li>" for rec in r.recommendations])}</ul></div>' for r in results])}
             </div>
             
             <div class="section">
-                <h2>Server Status</h2>
+                <h2>Statut des serveurs</h2>
                 {"".join([f'<p><strong>{s.name}</strong> ({s.host}): {s.status}</p>' for s in servers])}
             </div>
         </body>
@@ -504,6 +504,326 @@ async def generate_report():
     except Exception as e:
         logging.error(f"Report generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"Report generation failed: {str(e)}")
+
+@api_router.get("/report/pdf")
+async def generate_pdf_report():
+    """Generate comprehensive PDF report"""
+    try:
+        # Get system stats
+        stats = await get_system_stats()
+        
+        # Get recent analysis results
+        results = await get_analysis_results(limit=10)
+        
+        # Get servers
+        servers = await get_servers()
+        
+        # Generate enhanced HTML for PDF with better styling
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>Plateforme de Supervision Intelligente - Rapport</title>
+            <style>
+                @page {{
+                    margin: 2cm;
+                    @top-center {{
+                        content: "Plateforme de Supervision Intelligente";
+                        font-family: Arial, sans-serif;
+                        color: #666;
+                    }}
+                }}
+                
+                body {{ 
+                    font-family: 'Arial', sans-serif; 
+                    margin: 0; 
+                    padding: 0;
+                    color: #333;
+                    line-height: 1.6;
+                }}
+                
+                .header {{ 
+                    background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+                    color: white; 
+                    padding: 30px; 
+                    border-radius: 10px;
+                    text-align: center;
+                    margin-bottom: 30px;
+                }}
+                
+                .header h1 {{
+                    margin: 0 0 10px 0;
+                    font-size: 32px;
+                    font-weight: bold;
+                }}
+                
+                .header p {{
+                    margin: 0;
+                    font-size: 16px;
+                    opacity: 0.9;
+                }}
+                
+                .stats-grid {{
+                    display: grid;
+                    grid-template-columns: repeat(4, 1fr);
+                    gap: 20px;
+                    margin: 30px 0;
+                }}
+                
+                .stat-card {{
+                    background: #f8f9fa;
+                    padding: 20px;
+                    border-radius: 10px;
+                    text-align: center;
+                    border-left: 4px solid #007bff;
+                }}
+                
+                .stat-card.critical {{
+                    border-left-color: #dc3545;
+                }}
+                
+                .stat-card.success {{
+                    border-left-color: #28a745;
+                }}
+                
+                .stat-card.warning {{
+                    border-left-color: #ffc107;
+                }}
+                
+                .stat-number {{
+                    font-size: 28px;
+                    font-weight: bold;
+                    color: #2c3e50;
+                    margin-bottom: 5px;
+                }}
+                
+                .stat-label {{
+                    font-size: 14px;
+                    color: #6c757d;
+                    font-weight: 500;
+                }}
+                
+                .section {{ 
+                    margin: 30px 0; 
+                    padding: 25px; 
+                    border: 1px solid #e0e0e0; 
+                    border-radius: 10px;
+                    background: white;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                }}
+                
+                .section h2 {{
+                    color: #2c3e50;
+                    border-bottom: 2px solid #007bff;
+                    padding-bottom: 10px;
+                    margin-top: 0;
+                }}
+                
+                .analysis-item {{
+                    background: #f8f9fa;
+                    margin: 15px 0;
+                    padding: 20px;
+                    border-radius: 8px;
+                    border-left: 4px solid #007bff;
+                }}
+                
+                .analysis-item.critical {{ 
+                    background: #ffe6e6; 
+                    border-left-color: #dc3545;
+                }}
+                
+                .analysis-item.high {{ 
+                    background: #fff3cd; 
+                    border-left-color: #ffc107;
+                }}
+                
+                .analysis-item.medium {{ 
+                    background: #d4edda; 
+                    border-left-color: #28a745;
+                }}
+                
+                .analysis-item.low {{ 
+                    background: #e2e3e5; 
+                    border-left-color: #6c757d;
+                }}
+                
+                .analysis-header {{
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 15px;
+                }}
+                
+                .analysis-title {{
+                    font-weight: bold;
+                    font-size: 18px;
+                    color: #2c3e50;
+                }}
+                
+                .severity-badge {{
+                    padding: 5px 12px;
+                    border-radius: 20px;
+                    font-size: 12px;
+                    font-weight: bold;
+                    text-transform: uppercase;
+                    color: white;
+                }}
+                
+                .severity-badge.critical {{ background: #dc3545; }}
+                .severity-badge.high {{ background: #ffc107; color: #000; }}
+                .severity-badge.medium {{ background: #28a745; }}
+                .severity-badge.low {{ background: #6c757d; }}
+                
+                .recommendations {{
+                    margin-top: 15px;
+                }}
+                
+                .recommendations h4 {{
+                    color: #495057;
+                    margin-bottom: 10px;
+                }}
+                
+                .recommendations ul {{
+                    padding-left: 20px;
+                }}
+                
+                .recommendations li {{
+                    margin-bottom: 8px;
+                    line-height: 1.5;
+                }}
+                
+                .server-list {{
+                    display: grid;
+                    grid-template-columns: repeat(2, 1fr);
+                    gap: 15px;
+                }}
+                
+                .server-item {{
+                    background: #f8f9fa;
+                    padding: 15px;
+                    border-radius: 8px;
+                    border-left: 4px solid #007bff;
+                }}
+                
+                .server-item.active {{ border-left-color: #28a745; }}
+                .server-item.inactive {{ border-left-color: #6c757d; }}
+                .server-item.error {{ border-left-color: #dc3545; }}
+                
+                .server-name {{
+                    font-weight: bold;
+                    color: #2c3e50;
+                }}
+                
+                .server-details {{
+                    font-size: 14px;
+                    color: #6c757d;
+                    margin-top: 5px;
+                }}
+                
+                .footer {{
+                    margin-top: 50px;
+                    text-align: center;
+                    color: #6c757d;
+                    font-size: 14px;
+                    padding: 20px;
+                    border-top: 1px solid #e0e0e0;
+                }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>🛡️ Plateforme de Supervision Intelligente</h1>
+                <p>Rapport d'analyse généré le {datetime.now(timezone.utc).strftime('%d/%m/%Y à %H:%M:%S UTC')}</p>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">{stats.total_servers}</div>
+                    <div class="stat-label">Serveurs Total</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-number">{stats.active_agents}</div>
+                    <div class="stat-label">Agents Actifs</div>
+                </div>
+                <div class="stat-card critical">
+                    <div class="stat-number">{stats.critical_alerts}</div>
+                    <div class="stat-label">Alertes Critiques</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-number">{stats.uptime_percentage}%</div>
+                    <div class="stat-label">Temps de Fonctionnement</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>📊 Résultats d'Analyses IA Récentes</h2>
+                {''.join([f'''
+                    <div class="analysis-item {r.severity}">
+                        <div class="analysis-header">
+                            <div class="analysis-title">🤖 Analyse {r.analysis_type.title()}</div>
+                            <div class="severity-badge {r.severity}">{r.severity}</div>
+                        </div>
+                        <p><strong>Résumé:</strong> {r.summary}</p>
+                        <div class="recommendations">
+                            <h4>💡 Recommandations:</h4>
+                            <ul>
+                                {"".join([f"<li>{rec}</li>" for rec in r.recommendations])}
+                            </ul>
+                        </div>
+                        <p style="margin-top: 15px; font-size: 12px; color: #6c757d;">
+                            📅 {datetime.fromisoformat(r.created_at.replace('Z', '+00:00')).strftime('%d/%m/%Y à %H:%M')}
+                        </p>
+                    </div>
+                ''' for r in results])}
+            </div>
+            
+            <div class="section">
+                <h2>🖥️ Statut des Serveurs</h2>
+                <div class="server-list">
+                    {''.join([f'''
+                        <div class="server-item {s.status}">
+                            <div class="server-name">{s.name}</div>
+                            <div class="server-details">
+                                📍 {s.host}<br>
+                                💻 OS: {s.os_type}<br>
+                                🔄 Statut: {s.status}<br>
+                                🕐 Dernière vue: {s.last_seen.strftime('%d/%m/%Y %H:%M') if s.last_seen else 'Jamais'}
+                            </div>
+                        </div>
+                    ''' for s in servers])}
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p>Ce rapport a été généré automatiquement par la Plateforme de Supervision Intelligente</p>
+                <p>Analyse alimentée par Claude Sonnet 4 • Infrastructure monitoring en temps réel</p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        # Generate PDF using WeasyPrint
+        font_config = FontConfiguration()
+        html_doc = HTML(string=html_content)
+        
+        # Create PDF in memory
+        pdf_buffer = io.BytesIO()
+        html_doc.write_pdf(pdf_buffer, font_config=font_config)
+        pdf_buffer.seek(0)
+        
+        # Return PDF as streaming response
+        return StreamingResponse(
+            io.BytesIO(pdf_buffer.getvalue()),
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f"attachment; filename=rapport-supervision-{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.pdf"
+            }
+        )
+        
+    except Exception as e:
+        logging.error(f"PDF report generation failed: {e}")
+        raise HTTPException(status_code=500, detail=f"PDF report generation failed: {str(e)}")
 
 # Helper Functions
 async def get_logs_for_analysis(server_ids: List[str], time_range: str) -> List[Dict]:
