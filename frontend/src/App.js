@@ -231,7 +231,7 @@ const Dashboard = () => {
 ## 🔍 Résumé des Problèmes Identifiés
 ${result.summary}
 
-## 📋 Recommandations à Implémenter
+## 📋 REMANDATION IA à Implémenter
 
 ${result.recommendations.map((rec, index) => `${index + 1}. ${rec}`).join('\n')}
 
