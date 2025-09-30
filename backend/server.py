@@ -352,18 +352,19 @@ async def get_system_stats():
         total_servers = await db.servers.count_documents({})
         
         # Count active agents (last 5 minutes)
-        cutoff_time = datetime.now(timezone.utc).replace(minute=datetime.now().minute-5)
+        from datetime import timedelta
+        cutoff_time = datetime.now(timezone.utc) - timedelta(minutes=5)
         active_agents = len(await db.agent_data.distinct("agent_id", {"timestamp": {"$gte": cutoff_time}}))
         
         # Count critical alerts (high/critical analysis results from last 24h)
-        day_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-24)
+        day_ago = datetime.now(timezone.utc) - timedelta(days=1)
         critical_alerts = await db.analysis_results.count_documents({
             "severity": {"$in": ["high", "critical"]},
             "created_at": {"$gte": day_ago}
         })
         
         # Calculate uptime percentage (servers seen in last hour)
-        hour_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-1)
+        hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
         active_servers = await db.servers.count_documents({"last_seen": {"$gte": hour_ago}})
         uptime_percentage = (active_servers / max(total_servers, 1)) * 100
         
