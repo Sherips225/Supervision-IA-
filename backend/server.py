@@ -397,7 +397,7 @@ async def scan_servers():
         servers = await db.servers.find().to_list(length=None)
         
         # Get recent agent data for all servers
-        hour_ago = datetime.now(timezone.utc).replace(hour=datetime.now().hour-1)
+        hour_ago = datetime.now(timezone.utc) - timedelta(hours=1)
         recent_data = await db.agent_data.find({"timestamp": {"$gte": hour_ago}}).to_list(length=None)
         
         # Prepare logs for analysis
