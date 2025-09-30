@@ -1,6 +1,6 @@
-# 🛡️ Server Supervision Platform
+# 🛡️ Plateforme de Supervision Intelligente
 
-Une plateforme complète de supervision de serveurs alimentée par l'IA, utilisant Claude Sonnet 4 pour l'analyse intelligente des logs et la génération de recommandations.
+Une plateforme complète de supervision de serveurs alimentée par l'IA, utilisant Claude Sonnet 4 pour l'analyse intelligente des logs et la génération de recommandations avec intégration ChatGPT pour l'implémentation step-by-step.
 
 ## 🌟 Fonctionnalités
 
